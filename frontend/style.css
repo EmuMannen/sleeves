@@ -1,0 +1,826 @@
+/* ============================================================
+   Sleeves — a crate-digging frontend for spindle.
+   Design concept: album covers as physical sleeves sitting in a
+   crate. Chrome (header/player) reads as the crate itself: warm
+   espresso brown. The browsing surface reads as the table/felt
+   you spread sleeves out on: warm bone paper (dark mode: the same
+   table under low light, not an inverted palette). A small
+   catalog-tag label on each cover is the one signature flourish --
+   kept quiet so the art stays the focus. Mustard = static info.
+   Teal = "this one is playing right now."
+
+   Every color used anywhere below is one of these custom properties
+   -- that's what makes the @media block beneath it a complete dark
+   theme rather than a partial one, and what makes hand-rolling a
+   different palette entirely just a matter of editing this block.
+   ============================================================ */
+
+:root {
+  --ink: #211a15;
+  /* The header/mini-player background -- always this dark espresso
+     tone, in both themes (see the file-top comment). Deliberately a
+     separate variable from --ink: --ink also means "text color" (see
+     .sleeve-album etc.) and that role DOES invert in dark mode, so it
+     can't double as this fixed chrome background too. */
+  --chrome: #211a15;
+  /* Light text/icons on the fixed-dark chrome -- also fixed, for the
+     same reason as --chrome itself. Separate from --paper, which is
+     the page background and DOES invert. */
+  --chrome-ink: #ece6d8;
+  --crate: #2d251f;
+  --crate-line: #40352c;
+  --crate-hover: #3a3128;
+  --paper: #ece6d8;
+  --paper-card: #f8f4ea;
+  --paper-stripe: #efe9dc;
+  --hairline: #ded5c2;
+  --ink-soft: #6b5f52;
+  --ink-faint: #9a8d7c;
+  --mustard: #ffb347;
+  --mustard-ink: #211a15;
+  --teal: #35c2c1;
+  --teal-ink: #211a15;
+  --teal-tint: #e1faf7;
+  --danger: #a8432f;
+  /* The vinyl disc itself is physically black regardless of theme --
+     this is a fixed ring/shadow color, not a page-surface one, so it
+     isn't overridden below. */
+  --vinyl-ring: #17120e;
+
+  --font-display: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-body: -apple-system, system-ui, "Segoe UI", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --header-h: 6.75rem;
+  --player-h: 6.1rem;
+  --radius: 3px;
+}
+
+/* Dark mode follows the OS/browser preference automatically -- no
+   toggle UI, no stored setting. The crate chrome (header/player) and
+   the vinyl-record colors stay put: they already read as dark warm
+   espresso/black in light mode, so there's nothing to invert there.
+   Only the paper surface and its ink invert. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1a1512;
+    --paper-card: #251e18;
+    --paper-stripe: #2c241d;
+    --hairline: #3d332a;
+    --ink: #ece6d8;
+    --ink-soft: #b3a696;
+    --ink-faint: #7d7264;
+    --teal-tint: #123a38;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  padding-top: var(--header-h);
+  padding-bottom: calc(var(--player-h) + env(safe-area-inset-bottom, 0px));
+  min-height: 100vh;
+}
+
+a { color: inherit; }
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+::selection { background: var(--mustard); color: var(--mustard-ink); }
+
+/* ---------------- header ---------------- */
+
+.app-header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--crate-line);
+  z-index: 40;
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.7rem 1.25rem;
+}
+
+.filters-row {
+  padding-top: 0;
+  border-top: 1px solid var(--crate-line);
+  margin-top: 0.7rem;
+  padding-top: 0.7rem;
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+  color: var(--chrome-ink);
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tab-bar {
+  display: flex;
+  gap: 1.25rem;
+}
+.tab-bar button {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  padding: 0.3rem 0;
+  border-bottom: 2px solid transparent;
+}
+.tab-bar button:hover { color: var(--chrome-ink); }
+.tab-bar button.active { color: var(--chrome-ink); border-bottom-color: var(--mustard); }
+.tab-bar button:focus-visible { outline: 2px solid var(--mustard); outline-offset: 2px; }
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--crate);
+  border: 1px solid var(--crate-line);
+  border-radius: var(--radius);
+  color: var(--chrome-ink);
+  padding: 0.55rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+
+.search-input::placeholder { color: var(--ink-faint); }
+.search-input:focus-visible {
+  outline: 2px solid var(--mustard);
+  outline-offset: 1px;
+}
+
+.genre-select {
+  background: var(--crate);
+  border: 1px solid var(--crate-line);
+  border-radius: var(--radius);
+  color: var(--chrome-ink);
+  padding: 0.55rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  max-width: 9rem;
+}
+.genre-select:focus-visible { outline: 2px solid var(--mustard); outline-offset: 1px; }
+
+/* ---------------- shared: content area, status lines ---------------- */
+
+main {
+  padding: 1.75rem clamp(1rem, 3vw, 2.5rem);
+}
+
+.status-line {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  margin: 0 0 1.25rem;
+  letter-spacing: 0.02em;
+}
+.status-line.error { color: var(--danger); }
+
+.empty-state {
+  text-align: center;
+  padding: 4rem 1rem;
+  color: var(--ink-soft);
+}
+.empty-state .glyph { font-size: 2.5rem; display: block; margin-bottom: 0.75rem; }
+
+/* ---------------- queue strip (Library tab) ---------------- */
+
+.queue-strip { margin-bottom: 1.75rem; }
+.queue-strip-title {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+  margin: 0 0 0.6rem;
+  font-weight: 600;
+}
+.queue-strip-row {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding-bottom: 0.35rem;
+}
+
+.queue-chip {
+  position: relative;
+  flex: 0 0 auto;
+  width: 10.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: var(--paper-card);
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  padding: 0.4rem 0.5rem;
+}
+.queue-chip.is-current { border-color: var(--teal); background: var(--teal-tint); }
+
+.queue-chip-cover {
+  width: 2.4rem;
+  height: 2.4rem;
+  flex-shrink: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.queue-chip-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.queue-chip-fallback {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-faint);
+  font-size: 0.9rem;
+}
+
+.queue-chip-text { min-width: 0; flex: 1; padding-right: 1.35rem; }
+.queue-chip-album {
+  font-size: 0.72rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.queue-chip-artist {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--ink-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* remove (x) and the now-playing indicator stack in the corner, out of the
+   flex flow, so the album/artist text gets the full width of the chip
+   rather than sharing a row with them. */
+.queue-chip-controls {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.queue-chip-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-faint);
+  padding: 0.15rem;
+}
+.queue-chip-remove .btn-icon { width: 0.8rem; height: 0.8rem; }
+.queue-chip-remove:hover { color: var(--danger); }
+
+.queue-chip-playing { color: var(--teal); }
+.queue-chip-playing .eq { margin-right: 0; }
+.queue-chip .eq span { background: var(--teal); }
+
+/* ---------------- album grid (Library tab) ---------------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 2.25rem 1.5rem;
+}
+
+.sleeve {
+  position: relative;
+  text-align: left;
+  padding: 0;
+}
+
+.sleeve-cover-wrap {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius);
+  overflow: visible;
+  box-shadow: 0 1px 2px rgba(33, 26, 21, 0.15), 0 6px 14px rgba(33, 26, 21, 0.18);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  background: var(--paper-card);
+}
+
+.sleeve:hover .sleeve-cover-wrap,
+.sleeve:focus-visible .sleeve-cover-wrap {
+  transform: translateY(-4px);
+  box-shadow: 0 3px 6px rgba(33, 26, 21, 0.2), 0 14px 26px rgba(33, 26, 21, 0.28);
+}
+
+.sleeve-cover-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius);
+  display: block;
+}
+
+.sleeve-cover-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.35rem;
+  background:
+    repeating-linear-gradient(135deg, var(--paper-card), var(--paper-card) 10px, var(--paper-stripe) 10px, var(--paper-stripe) 20px);
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  text-align: center;
+  padding: 0.75rem;
+  letter-spacing: 0.04em;
+}
+.sleeve-cover-fallback .glyph { font-size: 1.6rem; }
+
+/* signature element: a small catalog tag, kept quiet so it never
+   competes with the art -- present on hover/focus, or always when
+   the album is playing (paired with the teal "now playing" cue) */
+.sleeve-tag {
+  position: absolute;
+  left: 0.45rem;
+  bottom: 0.45rem;
+  max-width: calc(100% - 0.9rem);
+  background: var(--mustard);
+  color: var(--mustard-ink);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  line-height: 1.2;
+  padding: 0.22rem 0.45rem;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgba(33, 26, 21, 0.3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.sleeve:hover .sleeve-tag,
+.sleeve:focus-visible .sleeve-tag,
+.sleeve.is-playing .sleeve-tag {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sleeve-tag .artist { font-weight: 700; }
+.sleeve-tag .year { opacity: 0.75; margin-left: 0.3em; }
+
+.sleeve.is-playing .sleeve-tag {
+  background: var(--teal);
+  color: var(--teal-ink);
+}
+
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 8px;
+  margin-right: 0.35rem;
+  vertical-align: -1px;
+}
+.eq span {
+  width: 2px;
+  background: var(--teal-ink);
+  animation: eq-bounce 0.9s ease-in-out infinite;
+}
+.eq span:nth-child(1) { animation-delay: -0.6s; }
+.eq span:nth-child(2) { animation-delay: -0.3s; }
+.eq span:nth-child(3) { animation-delay: 0s; }
+@keyframes eq-bounce {
+  0%, 100% { height: 2px; }
+  50% { height: 8px; }
+}
+
+.sleeve-album {
+  margin: 0.6rem 0.2rem 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sleeve-cover-wrap, .sleeve-tag { transition: none; }
+  .eq span { animation: none; height: 5px; }
+}
+
+/* ---------------- Now Playing tab ---------------- */
+
+.now-playing-view { padding-top: 0.5rem; }
+
+.now-playing-content {
+  max-width: 30rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4rem;
+}
+
+/* The Now Playing view shows the sleeve, not the disc -- big art with a
+   deliberately heavy drop shadow, like it's leaning against something.
+   The spinning-vinyl treatment lives only in the mini-player (below);
+   having it large and constantly turning here read as distracting. */
+.now-cover-wrap {
+  width: min(70vw, 20rem);
+  aspect-ratio: 1/1;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow:
+    0 2px 4px rgba(33, 26, 21, 0.25),
+    0 18px 14px -8px rgba(33, 26, 21, 0.35),
+    0 30px 40px -12px rgba(33, 26, 21, 0.45);
+}
+.now-cover-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* the mini-player's signature flourish: a stylised, generic spinning
+   vinyl record (not the live album art -- a full-colour photo spinning
+   continuously read as distracting; the actual art lives on the sleeve
+   in the Now Playing view instead). transform-based rotation is handled
+   entirely by the compositor, so this is cheap to leave running -- far
+   cheaper than an animated GIF would be, which has to be CPU-decoded
+   frame by frame and can't pick up theme colours via CSS. */
+.record {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  position: relative;
+  box-shadow:
+    0 10px 30px rgba(33, 26, 21, 0.35),
+    0 0 0 3px var(--vinyl-ring),
+    0 0 0 4px rgba(0, 0, 0, 0.5);
+  animation: record-spin 2.6s linear infinite;
+  animation-play-state: paused;
+}
+.record.spinning { animation-play-state: running; }
+
+.vinyl-icon { width: 100%; height: 100%; display: block; }
+
+@keyframes record-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .record { animation: none; }
+}
+
+.wordmark-disc {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.35em;
+  vertical-align: -0.12em;
+}
+
+.now-text { text-align: center; }
+.now-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
+}
+.now-artist {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  margin-top: 0.25rem;
+  letter-spacing: 0.02em;
+}
+.now-album {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+  margin-top: 0.15rem;
+}
+
+.now-seek { width: min(85vw, 26rem); }
+.now-seek-bar {
+  height: 4px;
+  background: var(--hairline);
+  border-radius: 2px;
+  cursor: pointer;
+  position: relative;
+}
+.now-seek-fill {
+  height: 100%;
+  background: var(--teal);
+  border-radius: 2px;
+  width: 0%;
+}
+.now-seek-times {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-faint);
+  margin-top: 1.1rem;
+}
+
+.reject-btn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--danger);
+  padding: 0.3rem 0.6rem;
+  border: 1px solid transparent;
+}
+.reject-btn:hover { border-color: var(--danger); border-radius: 3px; }
+
+.now-tracklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+.now-tracklist li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.55rem 0.4rem;
+  border-top: 1px solid var(--hairline);
+  font-size: 0.85rem;
+  align-items: baseline;
+  border-radius: 3px;
+}
+.now-tracklist li:first-child { border-top: none; }
+.now-tracklist li.is-active {
+  background: var(--teal-tint);
+  font-weight: 600;
+}
+.now-tracklist li.is-active .track-title::before {
+  content: "▸ ";
+  color: var(--teal);
+}
+
+/* ---------------- persistent mini player ---------------- */
+
+.mini-player {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  height: var(--player-h);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--chrome);
+  border-top: 1px solid var(--crate-line);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding-left: 0.9rem;
+  padding-right: 1rem;
+  z-index: 40;
+}
+
+.mini-cover-wrap {
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--crate);
+  cursor: pointer;
+}
+.mini-cover-wrap.record {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--vinyl-ring), 0 0 0 3px rgba(0, 0, 0, 0.4);
+}
+
+.mini-info {
+  min-width: 0;
+  cursor: pointer;
+}
+.mini-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--chrome-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-artist {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+.transport {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.transport button {
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--crate);
+  border: 1px solid var(--crate-line);
+  color: var(--chrome-ink);
+  transition: background 0.12s ease, transform 0.05s ease;
+}
+.transport button:hover { background: var(--crate-hover); }
+.transport button:active { transform: scale(0.92); }
+.transport button:focus-visible { outline: 2px solid var(--mustard); outline-offset: 2px; }
+.transport .play-pause {
+  background: var(--mustard);
+  color: var(--mustard-ink);
+  border-color: var(--mustard);
+}
+.transport .play-pause:hover { filter: brightness(1.08); background: var(--mustard); }
+
+.btn-icon { width: 1.05rem; height: 1.05rem; flex-shrink: 0; }
+.transport .play-pause .btn-icon { width: 1.2rem; height: 1.2rem; }
+
+.mini-volume {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink-faint);
+}
+.mini-volume .btn-icon { width: 0.95rem; height: 0.95rem; }
+.mini-volume input[type="range"] { flex: 1; accent-color: var(--teal); }
+@media (prefers-reduced-motion: reduce) {
+  .transport button { transition: none; }
+}
+
+.mini-seek {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--crate-line);
+}
+.mini-seek-fill {
+  height: 100%;
+  background: var(--teal);
+  width: 0%;
+}
+
+/* ---------------- album detail modal ---------------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(33, 26, 21, 0.55);
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+@media (min-width: 640px) {
+  .modal-backdrop { align-items: center; }
+}
+
+.album-modal {
+  background: var(--paper-card);
+  width: 100%;
+  max-width: 30rem;
+  max-height: 85vh;
+  overflow-y: auto;
+  border-radius: 8px 8px 0 0;
+  padding: 1.5rem;
+}
+@media (min-width: 640px) {
+  .album-modal { border-radius: 8px; }
+}
+
+.album-modal-header {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.album-modal-cover {
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 3px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(33,26,21,0.25);
+}
+.album-modal-meta { min-width: 0; }
+.album-modal-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+.album-modal-artist {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  margin-top: 0.15rem;
+}
+.album-modal-sub {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+  margin-top: 0.2rem;
+}
+
+.play-album-btn {
+  width: 100%;
+  background: var(--mustard);
+  color: var(--mustard-ink);
+  font-weight: 700;
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  padding: 0.75rem;
+  border-radius: 4px;
+  margin-bottom: 1.1rem;
+}
+.play-album-btn:hover { filter: brightness(1.06); }
+.play-album-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.tracklist { list-style: none; margin: 0; padding: 0; }
+.tracklist li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.5rem 0.15rem;
+  border-top: 1px solid var(--hairline);
+  font-size: 0.85rem;
+  align-items: baseline;
+}
+.tracklist li:first-child { border-top: none; }
+.track-no {
+  font-family: var(--font-mono);
+  color: var(--ink-faint);
+  width: 1.4rem;
+  flex-shrink: 0;
+  text-align: right;
+}
+.track-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track-duration { font-family: var(--font-mono); color: var(--ink-faint); font-size: 0.75rem; }
+
+.modal-close {
+  display: block;
+  margin: 0 auto;
+  margin-top: 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.modal-close:hover { color: var(--ink); }
+
+@media (max-width: 640px) {
+  :root { --header-h: 6.25rem; }
+  .header-row { gap: 0.5rem; padding: 0.6rem 0.75rem; }
+  .filters-row { flex-wrap: wrap; }
+  .wordmark { font-size: 1.05rem; }
+  .tab-bar { gap: 0.85rem; }
+  .genre-select { max-width: 5.2rem; padding-left: 0.4rem; padding-right: 0.3rem; }
+  .mini-artist { display: none; }
+  .queue-chip { width: 8.5rem; }
+}

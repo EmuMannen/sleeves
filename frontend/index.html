@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleeves</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#ece6d8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1512" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/style.css">
+<!-- config.js must load before app.js reads window.SPINDLE_API_BASE, and
+     app.js must load (and register stores + globals via alpine:init)
+     before Alpine's own core script, since Alpine's CDN build auto-calls
+     Alpine.start() as soon as it executes -- deferred scripts run in
+     document order, so this ordering is load-bearing. -->
+<script defer src="/config.js"></script>
+<script defer src="/app.js"></script>
+<script defer src="/vendor/alpine.min.js"></script>
+</head>
+<body x-data="{}">
+
+<header class="app-header">
+  <div class="header-row">
+    <div class="wordmark"><img class="wordmark-disc" src="/favicon.svg" alt="">Sleeves</div>
+    <nav class="tab-bar">
+      <button type="button" :class="{active: $store.ui.tab === 'library'}" @click="$store.ui.tab = 'library'">Crate</button>
+      <button type="button" :class="{active: $store.ui.tab === 'nowplaying'}" @click="$store.ui.tab = 'nowplaying'">Now Playing</button>
+    </nav>
+  </div>
+  <div class="header-row filters-row" x-show="$store.ui.tab === 'library'">
+    <input type="search" class="search-input" placeholder="search sleeves&hellip;" autocomplete="off"
+           x-model="$store.library.filterText">
+    <select class="genre-select" x-model="$store.library.filterGenre">
+      <option value="">all genres</option>
+      <template x-for="g in $store.library.genres" :key="g">
+        <option :value="g" x-text="g.toLowerCase()"></option>
+      </template>
+    </select>
+  </div>
+</header>
+
+<main>
+  <!-- Crate tab -->
+  <section x-show="$store.ui.tab === 'library'">
+
+    <div class="queue-strip" x-show="$store.queue.blocks.length">
+      <h2 class="queue-strip-title">Queue</h2>
+      <div class="queue-strip-row">
+        <template x-for="block in $store.queue.blocks" :key="block.id">
+          <div class="queue-chip" :class="{'is-current': block.is_current}" x-data="{ artFailed: false }">
+            <div class="queue-chip-cover">
+              <img x-show="!artFailed" :src="artUrl(block.album_id)" alt="" @error="artFailed = true">
+              <div class="queue-chip-fallback" x-show="artFailed">&#9835;</div>
+            </div>
+            <div class="queue-chip-text">
+              <div class="queue-chip-album" x-text="block.album"></div>
+              <div class="queue-chip-artist" x-text="block.albumartist"></div>
+            </div>
+            <div class="queue-chip-controls">
+              <button type="button" class="queue-chip-remove"
+                      @click="$store.queue.removeBlock(block.id)"
+                      :aria-label="block.is_current ? 'Stop and remove from queue' : 'Remove from queue'">
+                <svg class="btn-icon" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708"/></svg>
+              </button>
+              <span class="queue-chip-playing" x-show="block.is_current">
+                <span class="eq"><span></span><span></span><span></span></span>
+              </span>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <p class="status-line" x-show="$store.library.albums.length" x-text="`${$store.library.filtered.length} sleeve${$store.library.filtered.length === 1 ? '' : 's'}`"></p>
+    <p class="status-line empty-state" x-show="$store.library.albums.length === 0">
+      <span class="glyph">&#128194;</span>Nothing in the crate yet.<br>Add some music and it'll show up here.
+    </p>
+
+    <div class="grid">
+      <template x-for="album in $store.library.filtered" :key="album.id">
+        <button type="button" class="sleeve" x-data="{ artFailed: false }"
+                :class="{'is-playing': album.id === $store.player.currentAlbumId}"
+                @click="$store.ui.openModal(album.id)"
+                :aria-label="`${album.album} by ${album.albumartist}`">
+          <div class="sleeve-cover-wrap">
+            <img x-show="!artFailed" loading="lazy" alt="" :src="artUrl(album.id)" @error="artFailed = true">
+            <div class="sleeve-cover-fallback" x-show="artFailed">
+              <span class="glyph">&#9835;</span><span x-text="album.album"></span>
+            </div>
+            <div class="sleeve-tag">
+              <span class="artist" x-text="album.albumartist"></span><span class="year" x-text="album.year"></span>
+            </div>
+          </div>
+          <div class="sleeve-album" x-text="album.album"></div>
+        </button>
+      </template>
+    </div>
+  </section>
+
+  <!-- Now Playing tab -->
+  <section class="now-playing-view" x-show="$store.ui.tab === 'nowplaying'">
+    <template x-if="$store.player.song">
+      <div class="now-playing-content">
+        <div class="now-cover-wrap" x-data="{ artFailed: false }" x-effect="$store.player.currentAlbumId; artFailed = false">
+          <img x-show="!artFailed" alt="" :src="artUrl($store.player.currentAlbumId)" @error="artFailed = true">
+          <div class="sleeve-cover-fallback" x-show="artFailed"><span class="glyph">&#9835;</span></div>
+        </div>
+        <div class="now-text">
+          <div class="now-title" x-text="$store.player.song.title"></div>
+          <div class="now-artist" x-text="$store.player.song.artist"></div>
+          <div class="now-album" x-text="$store.player.song.album"></div>
+        </div>
+
+        <div class="now-seek">
+          <!-- Display-only: spindle has no arbitrary-position seek, only
+               whole-track skip (see DESIGN.md's CD-transport rules) --
+               same as a real CD player, so this isn't clickable. -->
+          <div class="now-seek-bar">
+            <div class="now-seek-fill" :style="`width: ${$store.player.seekPct}%`"></div>
+          </div>
+          <div class="now-seek-times">
+            <span x-text="formatTime($store.player.elapsedNow)"></span>
+            <button type="button" class="reject-btn" @click="$store.queue.removeBlock($store.player.currentBlockId)">Reject</button>
+            <span x-text="formatTime($store.player.duration)"></span>
+          </div>
+        </div>
+
+        <ol class="now-tracklist">
+          <template x-for="(track, idx) in $store.player.currentAlbumTracks" :key="track.file">
+            <li :class="{'is-active': idx === $store.player.trackIndex}">
+              <span class="track-no" x-text="track.track"></span>
+              <span class="track-title" x-text="track.title"></span>
+              <span class="track-duration" x-text="formatTime(track.duration)"></span>
+            </li>
+          </template>
+        </ol>
+      </div>
+    </template>
+    <template x-if="!$store.player.song">
+      <p class="status-line empty-state">
+        <span class="glyph">&#9835;</span>Nothing queued yet.<br>Add an album from the Crate.
+      </p>
+    </template>
+  </section>
+</main>
+
+<!-- persistent mini player -->
+<div class="mini-player" x-show="$store.player.song" style="display: none">
+  <div class="mini-seek"><div class="mini-seek-fill" :style="`width: ${$store.player.seekPct}%`"></div></div>
+  <div class="mini-cover-wrap record" :class="{spinning: $store.player.state === 'play'}"
+       @click="$store.ui.showNowPlaying()" tabindex="0" role="button" aria-label="Open now playing"
+       @keydown.enter="$store.ui.showNowPlaying()">
+    <img class="vinyl-icon" src="/icons/vinyl-record.svg" alt="">
+  </div>
+  <div class="mini-info" @click="$store.ui.showNowPlaying()" tabindex="0" role="button" aria-label="Open now playing"
+       @keydown.enter="$store.ui.showNowPlaying()">
+    <div class="mini-title" x-text="$store.player.song ? $store.player.song.title : ''"></div>
+    <div class="mini-artist" x-text="$store.player.song ? $store.player.song.artist : ''"></div>
+  </div>
+  <div class="mini-controls">
+    <div class="transport">
+      <button type="button" @click="$store.player.previous()" aria-label="Previous track">
+        <svg class="btn-icon" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M.5 3.5A.5.5 0 0 0 0 4v8a.5.5 0 0 0 1 0V8.753l6.267 3.636c.54.313 1.233-.066 1.233-.697v-2.94l6.267 3.636c.54.314 1.233-.065 1.233-.696V4.308c0-.63-.693-1.01-1.233-.696L8.5 7.248v-2.94c0-.63-.692-1.01-1.233-.696L1 7.248V4a.5.5 0 0 0-.5-.5"/></svg>
+      </button>
+      <button type="button" class="play-pause" @click="$store.player.toggle()" aria-label="Play or pause">
+        <svg class="btn-icon" x-show="$store.player.state !== 'play'" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"/></svg>
+        <svg class="btn-icon" x-show="$store.player.state === 'play'" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5m5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5"/></svg>
+      </button>
+      <button type="button" @click="$store.player.next()" aria-label="Next track">
+        <svg class="btn-icon" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M15.5 3.5a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-1 0V8.753l-6.267 3.636c-.54.313-1.233-.066-1.233-.697v-2.94l-6.267 3.636C.693 12.703 0 12.324 0 11.693V4.308c0-.63.693-1.01 1.233-.696L7.5 7.248v-2.94c0-.63.693-1.01 1.233-.696L15 7.248V4a.5.5 0 0 1 .5-.5"/></svg>
+      </button>
+    </div>
+    <div class="mini-volume">
+      <svg class="btn-icon" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M11.536 14.01A8.47 8.47 0 0 0 14.026 8a8.47 8.47 0 0 0-2.49-6.01l-.708.707A7.48 7.48 0 0 1 13.025 8c0 2.071-.84 3.946-2.197 5.303z"/>
+        <path d="M10.121 12.596A6.48 6.48 0 0 0 12.025 8a6.48 6.48 0 0 0-1.904-4.596l-.707.707A5.48 5.48 0 0 1 11.025 8a5.48 5.48 0 0 1-1.61 3.89z"/>
+        <path d="M8.707 11.182A4.5 4.5 0 0 0 10.025 8a4.5 4.5 0 0 0-1.318-3.182L8 5.525A3.5 3.5 0 0 1 9.025 8 3.5 3.5 0 0 1 8 10.475zM6.717 3.55A.5.5 0 0 1 7 4v8a.5.5 0 0 1-.812.39L3.825 10.5H1.5A.5.5 0 0 1 1 10V6a.5.5 0 0 1 .5-.5h2.325l2.363-1.89a.5.5 0 0 1 .529-.06"/>
+      </svg>
+      <input type="range" min="0" max="100" :value="$store.player.volume"
+             @input="$store.player.setVolume($event.target.value)" aria-label="Volume">
+    </div>
+  </div>
+</div>
+
+<!-- album preview modal -->
+<div class="modal-backdrop" x-show="$store.ui.modalAlbumId" style="display: none"
+     @click.self="$store.ui.closeModal()"
+     x-init="$watch('$store.ui.modalAlbumId', (id) => $store.albumModal.load(id))">
+  <div class="album-modal">
+    <template x-if="$store.albumModal.detail">
+      <div>
+        <div class="album-modal-header">
+          <img class="album-modal-cover" alt="" :src="artUrl($store.ui.modalAlbumId)">
+          <div class="album-modal-meta">
+            <div class="album-modal-title" x-text="$store.albumModal.detail.album"></div>
+            <div class="album-modal-artist" x-text="$store.albumModal.detail.albumartist"></div>
+            <div class="album-modal-sub" x-text="[$store.albumModal.detail.year, $store.albumModal.detail.genre].filter(Boolean).join(' · ')"></div>
+          </div>
+        </div>
+        <button type="button" class="play-album-btn" @click="$store.albumModal.addToQueue()">Add to queue</button>
+        <ul class="tracklist">
+          <template x-for="t in $store.albumModal.detail.tracks" :key="t.file">
+            <li>
+              <span class="track-no" x-text="t.track"></span>
+              <span class="track-title" x-text="t.title"></span>
+              <span class="track-duration" x-text="formatTime(t.duration)"></span>
+            </li>
+          </template>
+        </ul>
+      </div>
+    </template>
+    <template x-if="!$store.albumModal.detail">
+      <p class="status-line">loading&hellip;</p>
+    </template>
+    <button type="button" class="modal-close" @click="$store.ui.closeModal()">Close</button>
+  </div>
+</div>
+
+</body>
+</html>

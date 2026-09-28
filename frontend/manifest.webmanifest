@@ -1,0 +1,13 @@
+{
+  "name": "Sleeves",
+  "short_name": "Sleeves",
+  "description": "An album-queue frontend for MPD.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ece6d8",
+  "theme_color": "#211a15",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
