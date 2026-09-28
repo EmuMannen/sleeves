@@ -1,27 +1,28 @@
+# Sleeves has no backend of its own -- it's a static bundle that talks
+# to a spindle instance's API (see frontend/config.js). This unit just
+# serves that bundle with Python's stdlib http.server: no packages, no
+# venv, nothing to update out of band from the OS itself.
+#
+# If you already run nginx/Caddy for other services, serving frontend/
+# from there instead is a reasonable alternative -- this unit exists so
+# there's a zero-extra-install option.
+
 [Unit]
-Description=Sleeves - album-queue frontend for MPD
+Description=Sleeves - a spindle web frontend
 After=network-online.target
 Wants=network-online.target
-# If MPD runs on this same host, uncomment the next line so Sleeves waits
-# for it on boot (leave it commented if MPD is on a different machine):
-#After=mpd.service
 
 [Service]
-Type=exec
-User=sleeves
-Group=sleeves
+Type=simple
 WorkingDirectory=/opt/sleeves
-EnvironmentFile=-/etc/sleeves/sleeves.env
-ExecStart=/opt/sleeves/.venv/bin/uvicorn backend.main:app --host 0.0.0.0 --port 8000
+ExecStart=/usr/bin/python3 -m http.server 8080 --directory /opt/sleeves/frontend --bind 0.0.0.0
 Restart=on-failure
 RestartSec=3
 
-# Sleeves keeps one persistent MPD connection and pub/sub state in a single
-# process -- do not add --workers, it would open multiple independent MPD
-# connections and desync clients from each other.
-
-# Sandboxing: the app never writes to its own install directory at runtime,
-# so the whole filesystem can stay read-only.
+# Ephemeral, unprivileged user -- no manual `useradd` needed. Sleeves
+# never writes anything at runtime, so the whole filesystem can stay
+# read-only for it.
+DynamicUser=yes
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict

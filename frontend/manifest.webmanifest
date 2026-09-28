@@ -1,7 +1,7 @@
 {
   "name": "Sleeves",
   "short_name": "Sleeves",
-  "description": "An album-queue frontend for MPD.",
+  "description": "An album-queue frontend for spindle.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ece6d8",
