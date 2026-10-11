@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Robert Palmqvist
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // Sleeves frontend, talking to a spindle instance's REST + WebSocket API
 // (see spindle/DESIGN.md's "Remote control API"). Sleeves itself has no
 // backend anymore -- this is a static file, and SPINDLE_API_BASE (set in

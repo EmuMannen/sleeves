@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Robert Palmqvist
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // The one file to edit when pointing Sleeves at a spindle instance.
 //
 // "" (same-origin) is correct only if Sleeves is served from spindle
