@@ -63,14 +63,22 @@
    Only the paper surface and its ink invert. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #1a1512;
-    --paper-card: #251e18;
-    --paper-stripe: #2c241d;
-    --hairline: #3d332a;
+    /* Lighter than a "true" dark theme would default to -- deliberately.
+       The album-cover drop-shadow (further down) is a low-opacity wash
+       of --ink's own color (rgb(33,26,21)); a near-black page swallows
+       it almost entirely since there's barely any contrast left to
+       show. This stays clearly "dark mode" while leaving the shadow
+       enough room to actually read. */
+    --paper: #332a22;
+    --paper-card: #3d3328;
+    --paper-stripe: #443829;
+    --hairline: #564835;
     --ink: #ece6d8;
     --ink-soft: #b3a696;
     --ink-faint: #7d7264;
-    --teal-tint: #123a38;
+    /* Lightened to match -- stays the "spotlight" (lighter than the
+       page) it is in light mode, rather than inverting to darker. */
+    --teal-tint: #1d4d49;
   }
 }
 
