@@ -84,7 +84,12 @@ document.addEventListener("alpine:init", () => {
     apply(data) {
       const albumChanged = data.current_album !== this.currentAlbumId;
       this.state = TRANSPORT_STATE_TO_SLEEVES[data.transport_state] || "stop";
-      this.volume = data.volume_percent;
+      // When volume_enabled is false, spindle's stored volume_percent
+      // is irrelevant -- passthrough means the signal isn't attenuated
+      // at all, i.e. unity gain, which the slider should show as full
+      // (100%) rather than whatever stale percent happens to be
+      // stored, or 0% (which would wrongly read as silence).
+      this.volume = data.volume_enabled ? data.volume_percent : 100;
       this.volumeEnabled = data.volume_enabled;
       this.elapsed = (data.position_ms ?? 0) / 1000;
       this.duration = (data.duration_ms ?? 0) / 1000;
