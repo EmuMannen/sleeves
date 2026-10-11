@@ -660,7 +660,7 @@ main {
 .transport {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 0.4rem;
 }
 
@@ -697,6 +697,12 @@ main {
 }
 .mini-volume .btn-icon { width: 0.95rem; height: 0.95rem; }
 .mini-volume input[type="range"] { flex: 1; accent-color: var(--teal); }
+/* volume_enabled: false on the server -- spindle's bit-perfect
+   passthrough mode. The slider would still accept drags and report
+   success, it just wouldn't audibly do anything, which reads as
+   broken rather than intentional -- dim it and make it inert instead. */
+.mini-volume.is-disabled { opacity: 0.4; }
+.mini-volume input[type="range"]:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   .transport button { transition: none; }
 }

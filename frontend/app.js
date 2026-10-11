@@ -61,6 +61,7 @@ document.addEventListener("alpine:init", () => {
   Alpine.store("player", {
     state: "stop",
     volume: 0,
+    volumeEnabled: true,
     elapsed: 0,
     duration: 0,
     currentBlockId: null,
@@ -84,6 +85,7 @@ document.addEventListener("alpine:init", () => {
       const albumChanged = data.current_album !== this.currentAlbumId;
       this.state = TRANSPORT_STATE_TO_SLEEVES[data.transport_state] || "stop";
       this.volume = data.volume_percent;
+      this.volumeEnabled = data.volume_enabled;
       this.elapsed = (data.position_ms ?? 0) / 1000;
       this.duration = (data.duration_ms ?? 0) / 1000;
       this.currentBlockId = data.current_album != null ? "current" : null;
@@ -152,7 +154,15 @@ document.addEventListener("alpine:init", () => {
     // No seek() -- spindle's transport model (DESIGN.md's CD-transport
     // rules) has no arbitrary-position seek, only whole-track skip, same
     // as a real CD player. The seek bar is click-inert; see index.html.
-    setVolume(volume) { sendCommand("/volume", "PUT", { percent: Number(volume) }); },
+    setVolume(volume) {
+      // The slider is disabled in the UI when volumeEnabled is false
+      // (see index.html), but guard here too: spindle would accept and
+      // store this percent regardless, it just wouldn't audibly do
+      // anything -- better to not even send a request that can't have
+      // an effect than to silently rely on the UI-disabled state alone.
+      if (!this.volumeEnabled) return;
+      sendCommand("/volume", "PUT", { percent: Number(volume) });
+    },
   });
 
   Alpine.store("queue", {

@@ -173,14 +173,18 @@
         <svg class="btn-icon" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M15.5 3.5a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-1 0V8.753l-6.267 3.636c-.54.313-1.233-.066-1.233-.697v-2.94l-6.267 3.636C.693 12.703 0 12.324 0 11.693V4.308c0-.63.693-1.01 1.233-.696L7.5 7.248v-2.94c0-.63.693-1.01 1.233-.696L15 7.248V4a.5.5 0 0 1 .5-.5"/></svg>
       </button>
     </div>
-    <div class="mini-volume">
+    <div class="mini-volume" :class="{'is-disabled': !$store.player.volumeEnabled}"
+         :title="$store.player.volumeEnabled ? '' : 'Volume control disabled on the server (bit-perfect passthrough) -- adjust volume on the playback device itself'">
+      <svg class="btn-icon" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M6.717 3.55A.5.5 0 0 1 7 4v8a.5.5 0 0 1-.812.39L3.825 10.5H1.5A.5.5 0 0 1 1 10V6a.5.5 0 0 1 .5-.5h2.325l2.363-1.89a.5.5 0 0 1 .529-.06"/>
+      </svg>
+      <input type="range" min="0" max="100" :value="$store.player.volume" :disabled="!$store.player.volumeEnabled"
+             @input="$store.player.setVolume($event.target.value)" aria-label="Volume">
       <svg class="btn-icon" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
         <path d="M11.536 14.01A8.47 8.47 0 0 0 14.026 8a8.47 8.47 0 0 0-2.49-6.01l-.708.707A7.48 7.48 0 0 1 13.025 8c0 2.071-.84 3.946-2.197 5.303z"/>
         <path d="M10.121 12.596A6.48 6.48 0 0 0 12.025 8a6.48 6.48 0 0 0-1.904-4.596l-.707.707A5.48 5.48 0 0 1 11.025 8a5.48 5.48 0 0 1-1.61 3.89z"/>
         <path d="M8.707 11.182A4.5 4.5 0 0 0 10.025 8a4.5 4.5 0 0 0-1.318-3.182L8 5.525A3.5 3.5 0 0 1 9.025 8 3.5 3.5 0 0 1 8 10.475zM6.717 3.55A.5.5 0 0 1 7 4v8a.5.5 0 0 1-.812.39L3.825 10.5H1.5A.5.5 0 0 1 1 10V6a.5.5 0 0 1 .5-.5h2.325l2.363-1.89a.5.5 0 0 1 .529-.06"/>
       </svg>
-      <input type="range" min="0" max="100" :value="$store.player.volume"
-             @input="$store.player.setVolume($event.target.value)" aria-label="Volume">
     </div>
   </div>
 </div>
