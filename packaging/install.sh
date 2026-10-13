@@ -22,7 +22,7 @@ mkdir -p "$APP_DIR"
 rm -rf "$APP_DIR/frontend"
 cp -a "$SRC_DIR/frontend" "$APP_DIR/"
 
-install -m 644 "$SRC_DIR/deploy/sleeves.service" /etc/systemd/system/sleeves.service
+install -m 644 "$SRC_DIR/packaging/sleeves.service" /etc/systemd/system/sleeves.service
 systemctl daemon-reload
 
 if systemctl is-active --quiet sleeves; then
