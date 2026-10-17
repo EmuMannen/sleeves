@@ -54,10 +54,10 @@
       <h2 class="queue-strip-title">Queue</h2>
       <div class="queue-strip-row">
         <template x-for="block in $store.queue.blocks" :key="block.id">
-          <div class="queue-chip" :class="{'is-current': block.is_current}" x-data="{ artFailed: false }">
+          <div class="queue-chip" :class="{'is-current': block.is_current}" x-data="coverArt">
             <div class="queue-chip-cover">
-              <img x-show="!artFailed" :src="artUrl(block.album_id)" alt="" @error="artFailed = true">
-              <div class="queue-chip-fallback" x-show="artFailed">&#9835;</div>
+              <img x-show="!artFailed" :src="artUrl(block.album_id)" alt="" @error="onArtError">
+              <div class="queue-chip-fallback" x-show="artFailed">&#127926;</div>
             </div>
             <div class="queue-chip-text">
               <div class="queue-chip-album" x-text="block.album"></div>
@@ -85,14 +85,14 @@
 
     <div class="grid">
       <template x-for="album in $store.library.filtered" :key="album.id">
-        <button type="button" class="sleeve" x-data="{ artFailed: false }"
+        <button type="button" class="sleeve" x-data="coverArt"
                 :class="{'is-playing': album.id === $store.player.currentAlbumId}"
                 @click="$store.ui.openModal(album.id)"
                 :aria-label="`${album.album} by ${album.albumartist}`">
           <div class="sleeve-cover-wrap">
-            <img x-show="!artFailed" loading="lazy" alt="" :src="artUrl(album.id)" @error="artFailed = true">
+            <img x-show="!artFailed" loading="lazy" alt="" :src="artUrl(album.id)" @error="onArtError">
             <div class="sleeve-cover-fallback" x-show="artFailed">
-              <span class="glyph">&#9835;</span><span x-text="album.album"></span>
+              <span class="glyph">&#127926;</span><span x-text="album.album"></span>
             </div>
             <div class="sleeve-tag">
               <span class="artist" x-text="album.albumartist"></span><span class="year" x-text="album.year"></span>
@@ -108,9 +108,9 @@
   <section class="now-playing-view" x-show="$store.ui.tab === 'nowplaying'">
     <template x-if="$store.player.song">
       <div class="now-playing-content">
-        <div class="now-cover-wrap" x-data="{ artFailed: false }" x-effect="$store.player.currentAlbumId; artFailed = false">
-          <img x-show="!artFailed" alt="" :src="artUrl($store.player.currentAlbumId)" @error="artFailed = true">
-          <div class="sleeve-cover-fallback" x-show="artFailed"><span class="glyph">&#9835;</span></div>
+        <div class="now-cover-wrap" x-data="coverArt" x-effect="$store.player.currentAlbumId; artFailed = false">
+          <img x-show="!artFailed" alt="" :src="artUrl($store.player.currentAlbumId)" @error="onArtError">
+          <div class="sleeve-cover-fallback" x-show="artFailed"><span class="glyph">&#127926;</span></div>
         </div>
         <div class="now-text">
           <div class="now-title" x-text="$store.player.song.title"></div>
@@ -145,7 +145,7 @@
     </template>
     <template x-if="!$store.player.song">
       <p class="status-line empty-state">
-        <span class="glyph">&#9835;</span>Nothing queued yet.<br>Add an album from the Crate.
+        <span class="glyph">&#127926;</span>Nothing queued yet.<br>Add an album from the Crate.
       </p>
     </template>
   </section>

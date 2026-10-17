@@ -220,8 +220,6 @@ main {
   margin: 0 0 1.25rem;
   letter-spacing: 0.02em;
 }
-.status-line.error { color: var(--danger); }
-
 .empty-state {
   text-align: center;
   padding: 4rem 1rem;

@@ -27,11 +27,20 @@ async function getJson(path) {
 }
 
 async function sendCommand(path, method, body) {
-  await fetch(`${API}${path}`, {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  // Callers fire-and-forget this (no await/catch), so failures are
+  // handled here rather than becoming an unhandled promise rejection
+  // with no trace at all -- including a non-2xx response, which was
+  // previously not even checked for.
+  try {
+    const res = await fetch(`${API}${path}`, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) console.error(`${method} ${path} failed: HTTP ${res.status}`);
+  } catch (err) {
+    console.error(`${method} ${path} failed:`, err);
+  }
 }
 
 // -- spindle wire shapes -> Sleeves' existing internal shapes --------
@@ -43,7 +52,11 @@ async function sendCommand(path, method, body) {
 // the app -- and the whole DOM -- didn't need to change.
 
 function normalizeAlbum(a) {
-  return { id: a.id, album: a.title, albumartist: a.album_artist, year: a.year, genre: a.genre };
+  // `?? ""` so a null album_artist can't throw inside library.filtered's
+  // .toLowerCase()/.localeCompare() calls -- not expected from spindle
+  // today (schema + tag fallback both guarantee non-null), but Sleeves
+  // shouldn't rely on a guarantee it doesn't itself enforce.
+  return { id: a.id, album: a.title, albumartist: a.album_artist ?? "", year: a.year, genre: a.genre };
 }
 
 function normalizeTrack(t) {
@@ -51,6 +64,14 @@ function normalizeTrack(t) {
 }
 
 const TRANSPORT_STATE_TO_SLEEVES = { stopped: "stop", playing: "play", paused: "pause" };
+
+// The one place the "current" vs. "queued" block-id scheme is defined --
+// player.apply(), queue.blocks, and queue.removeBlock() all go through
+// these instead of independently matching the same string shapes.
+const CURRENT_BLOCK_ID = "current";
+function queuedBlockId(position) {
+  return `q${position}`;
+}
 
 document.addEventListener("alpine:init", () => {
   Alpine.store("ui", {
@@ -75,18 +96,35 @@ document.addEventListener("alpine:init", () => {
     _statusAt: performance.now(),
     _ws: null,
     _wsRetryMs: 1000,
+    _tickInterval: null,
 
     async init() {
       try {
         this.apply(await getJson("/status"));
       } catch (err) { /* WebSocket will retry the connection regardless */ }
       this._connectWebSocket();
-      setInterval(() => { this.now = performance.now(); }, 250);
+    },
+
+    // elapsedNow's between-ticks interpolation only matters while
+    // state === "play" (see its getter below), so the tick only needs
+    // to run then -- not forever, regardless of playback state.
+    _startTicking() {
+      if (this._tickInterval) return;
+      this._tickInterval = setInterval(() => { this.now = performance.now(); }, 250);
+    },
+
+    _stopTicking() {
+      if (!this._tickInterval) return;
+      clearInterval(this._tickInterval);
+      this._tickInterval = null;
     },
 
     apply(data) {
       const albumChanged = data.current_album !== this.currentAlbumId;
+      const wasPlaying = this.state === "play";
       this.state = TRANSPORT_STATE_TO_SLEEVES[data.transport_state] || "stop";
+      if (this.state === "play" && !wasPlaying) this._startTicking();
+      else if (this.state !== "play" && wasPlaying) this._stopTicking();
       // When volume_enabled is false, spindle's stored volume_percent
       // is irrelevant -- passthrough means the signal isn't attenuated
       // at all, i.e. unity gain, which the slider should show as full
@@ -96,7 +134,7 @@ document.addEventListener("alpine:init", () => {
       this.volumeEnabled = data.volume_enabled;
       this.elapsed = (data.position_ms ?? 0) / 1000;
       this.duration = (data.duration_ms ?? 0) / 1000;
-      this.currentBlockId = data.current_album != null ? "current" : null;
+      this.currentBlockId = data.current_album != null ? CURRENT_BLOCK_ID : null;
       this.currentAlbumId = data.current_album;
       this.trackIndex = null; // resolved below, once currentAlbumTracks matches this album
       this._statusAt = performance.now();
@@ -106,11 +144,16 @@ document.addEventListener("alpine:init", () => {
     },
 
     async _loadCurrentAlbumTracks() {
-      if (!this.currentAlbumId) { this.currentAlbumTracks = []; return; }
+      const albumId = this.currentAlbumId;
+      if (!albumId) { this.currentAlbumTracks = []; return; }
       try {
-        const detail = await getJson(`/albums/${this.currentAlbumId}`);
+        const detail = await getJson(`/albums/${albumId}`);
+        // Superseded by a newer album change while this was in flight --
+        // applying it now would show the wrong album's tracks.
+        if (this.currentAlbumId !== albumId) return;
         this.currentAlbumTracks = detail.tracks.map(normalizeTrack);
       } catch (err) {
+        if (this.currentAlbumId !== albumId) return;
         this.currentAlbumTracks = [];
       }
       this._resolveTrackIndex(this._lastTrackId);
@@ -202,8 +245,8 @@ document.addEventListener("alpine:init", () => {
         };
       };
       const list = [];
-      if (this.currentAlbumId != null) list.push(toBlock(this.currentAlbumId, true, "current"));
-      for (const e of this.entries) list.push(toBlock(e.album_id, false, `q${e.position}`));
+      if (this.currentAlbumId != null) list.push(toBlock(this.currentAlbumId, true, CURRENT_BLOCK_ID));
+      for (const e of this.entries) list.push(toBlock(e.album_id, false, queuedBlockId(e.position)));
       return list;
     },
 
@@ -224,12 +267,22 @@ document.addEventListener("alpine:init", () => {
 
     async removeBlock(blockId) {
       if (!blockId) return;
-      if (blockId === "current") {
+      if (blockId === CURRENT_BLOCK_ID) {
         await sendCommand("/transport/reject", "POST");
         return;
       }
-      const position = this.entries.find((e) => `q${e.position}` === blockId)?.position;
-      if (position != null) await sendCommand(`/queue/${position}`, "DELETE");
+      const index = this.entries.findIndex((e) => queuedBlockId(e.position) === blockId);
+      if (index === -1) return;
+      const { position } = this.entries[index];
+      // Remove and renumber locally right away, rather than waiting for
+      // the next status push to refresh `entries` -- otherwise a second
+      // click (this chip or another) before that push arrives resolves
+      // its position against a now-stale snapshot and can delete the
+      // wrong, since-shifted album.
+      this.entries = this.entries
+        .filter((_, i) => i !== index)
+        .map((e) => (e.position > position ? { ...e, position: e.position - 1 } : e));
+      await sendCommand(`/queue/${position}`, "DELETE");
     },
   });
 
@@ -243,7 +296,11 @@ document.addEventListener("alpine:init", () => {
       try {
         const raw = await getJson("/albums");
         this.albums = raw.map(normalizeAlbum);
-        this.byId = Object.fromEntries(this.albums.map((a) => [a.id, a]));
+        // Merge, don't replace: this can race with ensure() (e.g. a
+        // /status response naming an album this snapshot doesn't have
+        // yet) -- replacing byId wholesale would drop an entry ensure()
+        // already added, blanking a title that was correctly showing.
+        this.byId = { ...this.byId, ...Object.fromEntries(this.albums.map((a) => [a.id, a])) };
       } catch (err) {
         this.albums = [];
       }
@@ -283,6 +340,7 @@ document.addEventListener("alpine:init", () => {
   Alpine.store("albumModal", {
     detail: null,
     loading: false,
+    adding: false,
 
     async load(albumId) {
       this.detail = null;
@@ -290,21 +348,44 @@ document.addEventListener("alpine:init", () => {
       this.loading = true;
       try {
         const raw = await getJson(`/albums/${albumId}`);
+        // Superseded by a newer modalAlbumId change while this was in
+        // flight -- applying it now would show the wrong album's detail.
+        if (Alpine.store("ui").modalAlbumId !== albumId) return;
         this.detail = { ...normalizeAlbum(raw), tracks: raw.tracks.map(normalizeTrack) };
       } catch (err) {
+        if (Alpine.store("ui").modalAlbumId !== albumId) return;
         this.detail = null;
       } finally {
-        this.loading = false;
+        if (Alpine.store("ui").modalAlbumId === albumId) this.loading = false;
       }
     },
 
     async addToQueue() {
+      // Guards against a double-click firing this twice before the
+      // first call's await resolves, which would enqueue the album
+      // (and send a duplicate play command) twice.
+      if (this.adding) return;
       const id = Alpine.store("ui").modalAlbumId;
       if (!id) return;
-      await Alpine.store("queue").addAlbum(id);
-      Alpine.store("ui").closeModal();
+      this.adding = true;
+      try {
+        await Alpine.store("queue").addAlbum(id);
+        Alpine.store("ui").closeModal();
+      } finally {
+        this.adding = false;
+      }
     },
   });
+
+  // Shared by every cover-image spot (queue chip, library grid sleeve,
+  // now-playing cover) instead of each one repeating its own
+  // artFailed/@error/fallback wiring.
+  Alpine.data("coverArt", () => ({
+    artFailed: false,
+    onArtError() {
+      this.artFailed = true;
+    },
+  }));
 
   // Kick off initial loads from inside alpine:init itself, not a separate
   // DOMContentLoaded listener -- Alpine's own "start walking the DOM" step
