@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Installs/updates Sleeves as a systemd service.
 #
-# Deploys frontend/ into /opt/sleeves and registers the systemd unit.
-# No Python packages, no venv, no pip -- Sleeves is a static bundle
-# served by python3's stdlib http.server (see sleeves.service). Safe to
-# re-run to deploy an update -- it refreshes the files and restarts the
-# service if it's already running.
+# Deploys frontend/ and serve.py into /opt/sleeves and registers the
+# systemd unit. No Python packages, no venv, no pip -- Sleeves is a
+# static bundle served by serve.py, a thin stdlib-only wrapper around
+# http.server (see systemd/sleeves.service). Safe to re-run to deploy
+# an update -- it refreshes the files and restarts the service if it's
+# already running.
 #
 # Usage: sudo ./install.sh
 set -euo pipefail
@@ -21,8 +22,9 @@ fi
 mkdir -p "$APP_DIR"
 rm -rf "$APP_DIR/frontend"
 cp -a "$SRC_DIR/frontend" "$APP_DIR/"
+install -m 644 "$SRC_DIR/packaging/serve.py" "$APP_DIR/serve.py"
 
-install -m 644 "$SRC_DIR/packaging/sleeves.service" /etc/systemd/system/sleeves.service
+install -m 644 "$SRC_DIR/packaging/systemd/sleeves.service" /etc/systemd/system/sleeves.service
 systemctl daemon-reload
 
 if systemctl is-active --quiet sleeves; then
