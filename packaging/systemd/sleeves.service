@@ -1,9 +1,13 @@
 # Sleeves has no backend of its own -- it's a static bundle that talks
-# to a spindle instance's API (see frontend/config.js). This unit just
-# serves that bundle with serve.py, a thin wrapper around Python's
-# stdlib http.server that adds Cache-Control: no-cache (see serve.py's
-# own comment for why): no packages, no venv, nothing to update out of
-# band from the OS itself.
+# to a spindle instance's API (see frontend/config.js). ExecStart below
+# is filled in by install.sh: by default it's serve.py, a thin wrapper
+# around Python's stdlib http.server that adds Cache-Control: no-cache
+# (see serve.py's own comment for why) -- no packages, no venv, nothing
+# to update out of band from the OS itself. Pass --with-static-web-server
+# to install.sh to use static-web-server instead (see
+# static-web-server.toml for how it gets the same no-cache behavior);
+# it falls back to serve.py automatically if no prebuilt binary is
+# staged for this machine's architecture.
 #
 # If you already run nginx/Caddy for other services, serving frontend/
 # from there instead is a reasonable alternative -- this unit exists so
@@ -17,7 +21,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=/opt/sleeves
-ExecStart=/usr/bin/python3 /opt/sleeves/serve.py 8080 --directory /opt/sleeves/frontend --bind 0.0.0.0
+ExecStart=@EXEC_START@
 Restart=on-failure
 RestartSec=3
 

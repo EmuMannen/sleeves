@@ -1,0 +1,19 @@
+# Used only when install.sh is run with --with-static-web-server (see
+# sleeves.service). This is what makes static-web-server send the same
+# Cache-Control: no-cache that serve.py sends by default -- without
+# it, static-web-server's own --cache-control-headers default sets a
+# one-year max-age on assets, which is exactly the stale-app.js class
+# of bug this whole header exists to avoid (Sleeves' files aren't
+# content-hashed, so a long max-age means a redeployed app.js can sit
+# cached in a browser indefinitely). Confirmed live via
+# `curl -I http://<host>:8080/app.js`.
+
+[general]
+port = 8080
+root = "/opt/sleeves/frontend"
+
+[advanced]
+
+[[advanced.headers]]
+source = "/**"
+headers = { Cache-Control = "no-cache" }
