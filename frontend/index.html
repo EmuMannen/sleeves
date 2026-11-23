@@ -35,8 +35,14 @@
     </nav>
   </div>
   <div class="header-row filters-row" x-show="$store.ui.tab === 'library'">
-    <input type="search" class="search-input" placeholder="search sleeves&hellip;" autocomplete="off"
-           x-model="$store.library.filterText">
+    <div class="search-wrap">
+      <input type="search" class="search-input" placeholder="search sleeves&hellip;" autocomplete="off"
+             x-model="$store.library.filterText" x-ref="searchInput">
+      <button type="button" class="search-clear" x-show="$store.library.filterText"
+              @click="$store.library.filterText = ''; $refs.searchInput.focus()" aria-label="Clear search">
+        <svg class="btn-icon" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708"/></svg>
+      </button>
+    </div>
     <select class="genre-select" x-model="$store.library.filterGenre">
       <option value="">all genres</option>
       <template x-for="g in $store.library.genres" :key="g">
